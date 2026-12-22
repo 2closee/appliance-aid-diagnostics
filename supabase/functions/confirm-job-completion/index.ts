@@ -40,6 +40,11 @@ serve(async (req) => {
       );
     }
 
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
     const { repair_job_id, confirmation_type, satisfaction_rating, satisfaction_feedback }: ConfirmationRequest = await req.json();
 
     console.log('Processing confirmation:', { repair_job_id, confirmation_type, user_id: user.id });
@@ -197,9 +202,10 @@ serve(async (req) => {
       }
 
       if (notifications.length > 0) {
-        await supabaseClient
+        const { error: logError } = await supabaseAdmin
           .from('completion_feedback_notifications')
           .insert(notifications);
+        if (logError) console.error('Failed to write completion notification log:', logError);
       }
 
       // Send email notifications
